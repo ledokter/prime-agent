@@ -51,6 +51,7 @@ describe("IPythonCellComponent diff rendering", () => {
 			executionStarted: true,
 			argsComplete: true,
 			expanded: true,
+			editDiffsExpanded: true,
 		});
 
 		// Header carries the path (no "edit" label) and the +/- line counts.
@@ -67,6 +68,36 @@ describe("IPythonCellComponent diff rendering", () => {
 		expect(out).toContain('await edit(path="sample.py", old_str="gamma", new_str="GAMMA")');
 	});
 
+	it("shows diffs on collapsed cells when edit diffs are expanded", () => {
+		const state = {
+			code: 'await edit(path="sample.py", old_str="gamma", new_str="GAMMA")\nprint("edit-done-marker")',
+			details: {
+				status: "ok",
+				durationMs: 12,
+				result: "'Edited sample.py'",
+				stdout: "unrelated stdout line",
+				diffs: [{ path: "sample.py", oldStr: "alpha\ngamma\ndelta", newStr: "alpha\nGAMMA\ndelta", startLine: 10 }],
+			},
+			executionStarted: true,
+			argsComplete: true,
+		};
+
+		const collapsedWithDiffs = renderCell({ ...state, expanded: false, editDiffsExpanded: true });
+		expect(collapsedWithDiffs).toMatch(/11 - .*gamma/);
+		expect(collapsedWithDiffs).toMatch(/11 \+ .*GAMMA/);
+		// The cell stays collapsed otherwise: no code body beyond the summary preview, no stdout.
+		expect(collapsedWithDiffs).not.toContain('print("edit-done-marker")');
+		expect(collapsedWithDiffs).not.toContain("unrelated stdout line");
+
+		const collapsed = renderCell({ ...state, expanded: false, editDiffsExpanded: false });
+		expect(collapsed).not.toMatch(/11 - .*gamma/);
+		expect(collapsed).not.toMatch(/11 \+ .*GAMMA/);
+
+		const expanded = renderCell({ ...state, expanded: true, editDiffsExpanded: false });
+		expect(expanded).not.toMatch(/11 - .*gamma/);
+		expect(expanded).toContain('print("edit-done-marker")');
+	});
+
 	it("renders diff rows as full-width colored blocks", () => {
 		const width = 72;
 		const lines = new IPythonCellComponent({
@@ -78,6 +109,7 @@ describe("IPythonCellComponent diff rendering", () => {
 			executionStarted: true,
 			argsComplete: true,
 			expanded: true,
+			editDiffsExpanded: true,
 		}).render(width);
 		const diffRows = lines.filter((line) => /alpha|gamma|GAMMA/.test(stripAnsi(line)));
 		expect(diffRows.length).toBeGreaterThan(0);
@@ -93,6 +125,7 @@ describe("IPythonCellComponent diff rendering", () => {
 			executionStarted: true,
 			argsComplete: true,
 			expanded: true,
+			editDiffsExpanded: true,
 		}).split("\n");
 		// Summary line and header share the same single-space indent.
 		expect(done[0]).toMatch(/^ ✓ python/);
@@ -104,6 +137,7 @@ describe("IPythonCellComponent diff rendering", () => {
 			executionStarted: true,
 			argsComplete: true,
 			expanded: true,
+			editDiffsExpanded: true,
 			isError: true,
 		});
 		expect(failed).toMatch(/✗ a\.ts/);
@@ -118,6 +152,7 @@ describe("IPythonCellComponent diff rendering", () => {
 			executionStarted: true,
 			argsComplete: true,
 			expanded: true,
+			editDiffsExpanded: true,
 		});
 		expect(inside).toContain("src/app.ts");
 		expect(inside).not.toContain(`${cwd}/src/app.ts`);
@@ -129,6 +164,7 @@ describe("IPythonCellComponent diff rendering", () => {
 			executionStarted: true,
 			argsComplete: true,
 			expanded: true,
+			editDiffsExpanded: true,
 		});
 		expect(outside).toContain("/etc/hosts");
 	});
@@ -142,6 +178,7 @@ describe("IPythonCellComponent diff rendering", () => {
 			executionStarted: true,
 			argsComplete: true,
 			expanded: true,
+			editDiffsExpanded: true,
 		}).render(width);
 
 		// No rendered row may exceed the terminal width (the TUI throws if one does).
@@ -163,6 +200,7 @@ describe("IPythonCellComponent diff rendering", () => {
 			executionStarted: true,
 			argsComplete: true,
 			expanded: true,
+			editDiffsExpanded: true,
 		}).render(width);
 		expect(lines.every((line) => visibleWidth(line) <= width)).toBe(true);
 		const header = lines.map(stripAnsi).find((line) => line.includes("…"));
@@ -182,6 +220,7 @@ describe("IPythonCellComponent diff rendering", () => {
 				executionStarted: true,
 				argsComplete: true,
 				expanded: true,
+				editDiffsExpanded: true,
 			}).render(80),
 		).not.toThrow();
 	});
@@ -194,6 +233,7 @@ describe("IPythonCellComponent diff rendering", () => {
 			executionStarted: true,
 			argsComplete: true,
 			expanded: true,
+			editDiffsExpanded: true,
 		}).split("\n");
 		const addedRows = out.filter((line) => /arg\d/.test(line));
 		expect(addedRows.length).toBeGreaterThan(1);
@@ -208,6 +248,7 @@ describe("IPythonCellComponent diff rendering", () => {
 			executionStarted: true,
 			argsComplete: true,
 			expanded: true,
+			editDiffsExpanded: true,
 		}).split("\n");
 		expect(out[0]).toContain("to collapse");
 		expect(out[1].trim()).toBe("");
@@ -237,7 +278,7 @@ describe("IPythonCellComponent diff rendering", () => {
 			argsComplete: true,
 		};
 		const collapsed = renderCell({ ...state, expanded: false });
-		const expanded = renderCell({ ...state, expanded: true });
+		const expanded = renderCell({ ...state, expanded: true, editDiffsExpanded: true });
 
 		expect(collapsed).not.toContain("hidden_side_effect");
 		expect(collapsed).toContain("a.py");
@@ -267,6 +308,7 @@ describe("IPythonCellComponent diff rendering", () => {
 		const out = renderCell({
 			code: "await edit(...); await edit(...); await edit(...)",
 			expanded: true,
+			editDiffsExpanded: true,
 			details: {
 				status: "ok",
 				diffs: [
@@ -320,6 +362,7 @@ describe("IPythonCellComponent diff rendering", () => {
 			executionStarted: true,
 			argsComplete: true,
 			expanded: true,
+			editDiffsExpanded: true,
 		});
 		expect(out).toContain("a.ts");
 		expect(out).not.toContain("no output");
